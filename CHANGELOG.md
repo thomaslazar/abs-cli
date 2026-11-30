@@ -3,6 +3,25 @@
 All notable changes to abs-cli are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## v1.2.3 — 2026-11-30
+
+Patch release. Restores the `linux-x64` binary on x86-64 CPUs without AVX2.
+
+### Highlights
+
+- **`linux-x64` runs on older x86-64 CPUs again.** The v1.2.2 `linux-x64`
+  binary and `.deb` failed to start with `CPU ISA level is lower than
+  required` on CPUs without AVX2, such as Atom, Celeron and Pentium Silver
+  NAS and SBC boxes, and older Xeons. The GitHub runner image had moved to
+  Ubuntu 26.04, which installs `x86-64-v3` builds of its packages, and the
+  binary inherited that requirement. v1.2.3 targets x86-64 baseline again,
+  and CI now fails the build if the requirement rises
+  ([#111](https://github.com/thomaslazar/abs-cli/issues/111)).
+
+### Fixes
+
+- fix: build linux-x64 against baseline libc6-dev
+
 ## v1.2.2 — 2026-11-19
 
 Patch release. Adds support for Audiobookshelf 2.38.0.
