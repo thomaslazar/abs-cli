@@ -105,6 +105,15 @@ jobs:
           else
             echo "id=" >> "$GITHUB_OUTPUT"
           fi
+      # ubuntu-26.04 runners install amd64v3 packages; their libc6-dev Scrt1.o
+      # tags the binary x86-64-v3, breaking pre-AVX2 CPUs (#111).
+      - name: Use baseline libc6-dev
+        if: matrix.rid == 'linux-x64'
+        run: |
+          [ -f /etc/apt/apt.conf.d/90arch-variant ] || exit 0
+          sudo rm /etc/apt/apt.conf.d/90arch-variant
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --reinstall libc6-dev
       - name: Publish
         shell: bash
         env:
@@ -119,6 +128,11 @@ jobs:
           BIN="src/AbsCli/bin/Release/net10.0/${{ matrix.rid }}/publish/abs-cli"
           [ -f "${BIN}.exe" ] && BIN="${BIN}.exe"
           "${BIN}" self-test
+      - name: Check x86-64 ISA floor
+        if: matrix.rid == 'linux-x64'
+        run: |
+          readelf -n src/AbsCli/bin/Release/net10.0/linux-x64/publish/abs-cli | tee /dev/stderr \
+            | grep -q 'x86-64-v[23]' && { echo "binary requires above x86-64 baseline (#111)"; exit 1; } || true
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
