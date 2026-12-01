@@ -3,6 +3,20 @@
 All notable changes to abs-cli are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## v1.2.4 — 2026-12-01
+
+Patch release.
+
+### Highlights
+
+- **Retries after a token refresh now work.** A request that hit an
+  expired token was retried without its body, and the command read the
+  `401` instead of the result ([#89](https://github.com/thomaslazar/abs-cli/issues/89)).
+
+### Fixes
+
+- fix: replay the request body and return the retry response after a 401
+
 ## v1.2.3 — 2026-11-30
 
 Patch release. Restores the `linux-x64` binary on x86-64 CPUs without AVX2.
