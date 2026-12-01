@@ -64,8 +64,8 @@ public class AbsApiClient
     {
         await PreflightAsync();
         using var cts = new CancellationTokenSource(timeout ?? DefaultRequestTimeout);
-        var response = await _http.GetAsync(endpoint, cts.Token);
-        await EnsureSuccessOrHandleAuthAsync(response, HttpMethod.Get, endpoint, permissionHint, notFoundHint);
+        var response = await SendWithRefreshAsync(() => new HttpRequestMessage(HttpMethod.Get, endpoint), cts.Token);
+        await EnsureSuccessAsync(response, permissionHint, notFoundHint);
         return await response.Content.ReadAsStringAsync();
     }
 
@@ -80,9 +80,9 @@ public class AbsApiClient
     {
         await PreflightAsync();
         using var cts = new CancellationTokenSource(timeout ?? DefaultRequestTimeout);
-        var content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
-        var response = await _http.PatchAsync(endpoint, content, cts.Token);
-        await EnsureSuccessOrHandleAuthAsync(response, HttpMethod.Patch, endpoint, permissionHint, notFoundHint);
+        var response = await SendWithRefreshAsync(
+            () => new HttpRequestMessage(HttpMethod.Patch, endpoint) { Content = JsonContent(jsonBody) }, cts.Token);
+        await EnsureSuccessAsync(response, permissionHint, notFoundHint);
         return await response.Content.ReadAsStringAsync();
     }
 
@@ -97,9 +97,9 @@ public class AbsApiClient
     {
         await PreflightAsync();
         using var cts = new CancellationTokenSource(timeout ?? DefaultRequestTimeout);
-        var content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
-        var response = await _http.PostAsync(endpoint, content, cts.Token);
-        await EnsureSuccessOrHandleAuthAsync(response, HttpMethod.Post, endpoint, permissionHint, notFoundHint);
+        var response = await SendWithRefreshAsync(
+            () => new HttpRequestMessage(HttpMethod.Post, endpoint) { Content = JsonContent(jsonBody) }, cts.Token);
+        await EnsureSuccessAsync(response, permissionHint, notFoundHint);
         return await response.Content.ReadAsStringAsync();
     }
 
@@ -114,8 +114,8 @@ public class AbsApiClient
     {
         await PreflightAsync();
         using var cts = new CancellationTokenSource(timeout ?? DefaultRequestTimeout);
-        var response = await _http.DeleteAsync(endpoint, cts.Token);
-        await EnsureSuccessOrHandleAuthAsync(response, HttpMethod.Delete, endpoint, permissionHint, notFoundHint);
+        var response = await SendWithRefreshAsync(() => new HttpRequestMessage(HttpMethod.Delete, endpoint), cts.Token);
+        await EnsureSuccessAsync(response, permissionHint, notFoundHint);
         return await response.Content.ReadAsStringAsync();
     }
 
@@ -131,9 +131,9 @@ public class AbsApiClient
     {
         await PreflightAsync();
         using var cts = new CancellationTokenSource(timeout ?? DefaultRequestTimeout);
-        var response = await _http.PostAsync(endpoint, content, cts.Token);
-        await EnsureSuccessOrHandleAuthAsync(response, HttpMethod.Post, endpoint, permissionHint, notFoundHint,
-            bodylessRetryOk: false);
+        var response = await SendWithRefreshAsync(
+            () => new HttpRequestMessage(HttpMethod.Post, endpoint) { Content = content }, cts.Token, replayable: false);
+        await EnsureSuccessAsync(response, permissionHint, notFoundHint);
     }
 
     public async Task<T> PostMultipartAsync<T>(string endpoint, MultipartFormDataContent content,
@@ -141,9 +141,9 @@ public class AbsApiClient
     {
         await PreflightAsync();
         using var cts = new CancellationTokenSource(timeout ?? DefaultRequestTimeout);
-        var response = await _http.PostAsync(endpoint, content, cts.Token);
-        await EnsureSuccessOrHandleAuthAsync(response, HttpMethod.Post, endpoint, permissionHint, notFoundHint,
-            bodylessRetryOk: false);
+        var response = await SendWithRefreshAsync(
+            () => new HttpRequestMessage(HttpMethod.Post, endpoint) { Content = content }, cts.Token, replayable: false);
+        await EnsureSuccessAsync(response, permissionHint, notFoundHint);
         var json = await response.Content.ReadAsStringAsync(cts.Token);
         return JsonSerializer.Deserialize(json, typeInfo)
             ?? throw new InvalidOperationException($"Failed to deserialize response from {endpoint}");
@@ -153,8 +153,9 @@ public class AbsApiClient
     {
         await PreflightAsync();
         using var cts = new CancellationTokenSource(timeout ?? DefaultRequestTimeout);
-        var response = await _http.GetAsync(endpoint, HttpCompletionOption.ResponseHeadersRead, cts.Token);
-        await EnsureSuccessOrHandleAuthAsync(response, HttpMethod.Get, endpoint, permissionHint, notFoundHint);
+        var response = await SendWithRefreshAsync(() => new HttpRequestMessage(HttpMethod.Get, endpoint), cts.Token,
+            HttpCompletionOption.ResponseHeadersRead);
+        await EnsureSuccessAsync(response, permissionHint, notFoundHint);
         await using var stream = await response.Content.ReadAsStreamAsync(cts.Token);
         await using var fileStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write);
         await stream.CopyToAsync(fileStream, cts.Token);
@@ -169,8 +170,9 @@ public class AbsApiClient
     {
         await PreflightAsync();
         using var cts = new CancellationTokenSource(timeout ?? DefaultRequestTimeout);
-        var response = await _http.GetAsync(endpoint, HttpCompletionOption.ResponseHeadersRead, cts.Token);
-        await EnsureSuccessOrHandleAuthAsync(response, HttpMethod.Get, endpoint, permissionHint, notFoundHint);
+        var response = await SendWithRefreshAsync(() => new HttpRequestMessage(HttpMethod.Get, endpoint), cts.Token,
+            HttpCompletionOption.ResponseHeadersRead);
+        await EnsureSuccessAsync(response, permissionHint, notFoundHint);
         return await response.Content.ReadAsStreamAsync(cts.Token);
     }
 
@@ -178,8 +180,8 @@ public class AbsApiClient
     {
         await PreflightAsync();
         using var cts = new CancellationTokenSource(timeout ?? DefaultRequestTimeout);
-        var response = await _http.PostAsync(endpoint, null, cts.Token);
-        await EnsureSuccessOrHandleAuthAsync(response, HttpMethod.Post, endpoint, permissionHint, notFoundHint);
+        var response = await SendWithRefreshAsync(() => new HttpRequestMessage(HttpMethod.Post, endpoint), cts.Token);
+        await EnsureSuccessAsync(response, permissionHint, notFoundHint);
         return await response.Content.ReadAsStringAsync();
     }
 
@@ -411,39 +413,41 @@ public class AbsApiClient
             .Select(p => int.TryParse(new string(p.TakeWhile(char.IsDigit).ToArray()), out var n) ? n : 0)
             .ToArray();
 
-    private async Task EnsureSuccessOrHandleAuthAsync(
-        HttpResponseMessage response, HttpMethod method, string endpoint,
-        string? permissionHint = null,
-        string? notFoundHint = null,
-        bool bodylessRetryOk = true)
+    private static StringContent JsonContent(string body) => new(body, Encoding.UTF8, "application/json");
+
+    /// <summary>
+    /// Sends a request and, on 401, refreshes the token and sends a rebuilt copy
+    /// once more (an HttpRequestMessage cannot be resent). The caller reads the
+    /// response returned here, so after a retry it gets the retry's body. A
+    /// non-replayable body (a consumed multipart stream) exits instead.
+    /// </summary>
+    private async Task<HttpResponseMessage> SendWithRefreshAsync(
+        Func<HttpRequestMessage> build, CancellationToken cancellationToken,
+        HttpCompletionOption completion = HttpCompletionOption.ResponseContentRead,
+        bool replayable = true)
     {
-        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        var response = await _http.SendAsync(build(), completion, cancellationToken);
+        if (response.StatusCode != System.Net.HttpStatusCode.Unauthorized)
+            return response;
+        await RefreshTokenAsync();
+        if (!replayable)
         {
-            await RefreshTokenAsync();
-            // The retry below re-sends the URL with no body — fine for GET/DELETE
-            // and the bodyless POST callers, but it silently drops the JSON body
-            // built by PatchAsync/PostAsync (tracked separately). Multipart opts
-            // out via bodylessRetryOk: false because its body is a consumed
-            // stream that cannot be resent at all.
-            if (!bodylessRetryOk)
-            {
-                // For the library upload path specifically, UploadService reports
-                // success from the request rather than the response — so a silent
-                // retry here reads as a successful upload that never happened. The
-                // token is refreshed above, so a re-run succeeds immediately.
-                _logger.Error("Session expired mid-request and the upload body cannot be resent. " +
-                    "Tokens have been refreshed — re-run the command.");
-                Environment.Exit(2);
-            }
-            var retryRequest = new HttpRequestMessage(method, endpoint);
-            var retryResponse = await _http.SendAsync(retryRequest);
-            if (!retryResponse.IsSuccessStatusCode)
-            {
-                _logger.Error($"API request failed after token refresh: {(int)retryResponse.StatusCode} {retryResponse.ReasonPhrase}");
-                Environment.Exit(2);
-            }
+            // UploadService reports success from the request rather than the
+            // response, so a silent retry would read as an upload that never
+            // happened. The token is refreshed, so a re-run succeeds immediately.
+            _logger.Error("Session expired mid-request and the upload body cannot be resent. " +
+                "Tokens have been refreshed — re-run the command.");
+            Environment.Exit(2);
         }
-        else if (!response.IsSuccessStatusCode)
+        response.Dispose();
+        _logger.Debug("retrying request after token refresh");
+        return await _http.SendAsync(build(), completion, cancellationToken);
+    }
+
+    private static async Task EnsureSuccessAsync(
+        HttpResponseMessage response, string? permissionHint = null, string? notFoundHint = null)
+    {
+        if (!response.IsSuccessStatusCode)
         {
             var body = await response.Content.ReadAsStringAsync();
             var status = (int)response.StatusCode;
