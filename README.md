@@ -268,7 +268,7 @@ abs-cli config set defaultLibrary <library-id>
 | `genres rename <old-genre> <new-genre>` | Rename a genre across all items (admin; merges if new name exists) |
 | `genres delete <genre>` | Remove a genre from all items (admin) |
 | `search --query <text>` | Search across a library |
-| `upload` | Upload files to a library (`--title`, `--author`, `--series`, `--sequence`, `--wait`, `--files`, `--prefix-source-dir`, `--files-manifest`) |
+| `upload` | Upload files to a library (`--title`, `--author`, `--series`, `--sequence`, `--wait`, `--files`, `--prefix-source-dir`, `--files-manifest`, `--overwrite`) |
 | `backup create` | Create a server backup (admin) |
 | `backup list` | List available backups (admin) |
 | `backup apply --id <id>` | Restore from a backup (admin) |
@@ -360,7 +360,7 @@ See [docs/](docs/) for architecture, authentication, build targets, and more.
 
 ## Compatibility
 
-Tested against Audiobookshelf **2.37.0 — 2.39.0**. The CLI warns on login if the server version is outside the tested range. See [docs/abs-compatibility.md](docs/abs-compatibility.md) for the full compatibility matrix and policy.
+Tested against Audiobookshelf **2.39.0**. The CLI warns on login if the server version is outside the tested range. See [docs/abs-compatibility.md](docs/abs-compatibility.md) for the full compatibility matrix and policy.
 
 ## License
 

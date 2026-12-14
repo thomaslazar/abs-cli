@@ -70,6 +70,24 @@ public class UploadServiceContentTests
         }
     }
 
+    [Fact]
+    public async Task BuildUploadContent_OverwriteAddsTrueField()
+    {
+        var a = Path.Combine(Path.GetTempPath(), $"abs-cli-o-{Guid.NewGuid():N}.mp3");
+        try
+        {
+            File.WriteAllText(a, "a");
+            using var content = UploadService.BuildUploadContent(
+                "lib-1", "fold-1", "T", null, null, new[] { (LocalPath: a, UploadName: "01.mp3") }, overwrite: true);
+            var part = content.Single(p => p.Headers.ContentDisposition!.Name!.Trim('"') == "overwrite");
+            Assert.Equal("true", await part.ReadAsStringAsync());
+        }
+        finally
+        {
+            File.Delete(a);
+        }
+    }
+
     private sealed class CountingStream : Stream
     {
         public long BytesWritten { get; private set; }

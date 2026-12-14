@@ -1003,7 +1003,39 @@ else
     fail "upload --files-manifest created item" "item not found in library"
 fi
 
+# Overwrite tests (ABS 2.39+): re-uploading an existing file 409s unless --overwrite,
+# which needs 'update' and 'delete' (uploaduser lacks 'delete').
 abs_login root root
+ow_out=$($CLI upload --title "Overwrite Test" --author "Overwrite Author" \
+    --folder "$FOLDER_ID" --wait --files "$COLLIDE_TMP/Part1/01.mp3" 2>/dev/null)
+OW_ITEM=$(json_get "$ow_out" ".get('id','')" || echo "")
+# Test: re-upload the same file as root without --overwrite; expect 409 UPLOAD_PATH_EXISTS.
+ow_out=$($CLI upload --title "Overwrite Test" --author "Overwrite Author" \
+    --folder "$FOLDER_ID" --files "$COLLIDE_TMP/Part1/01.mp3" 2>&1) && ow_rc=0 || ow_rc=$?
+if [ "$ow_rc" -ne 0 ] && echo "$ow_out" | grep -q "UPLOAD_PATH_EXISTS"; then
+    pass "upload: existing file rejected with UPLOAD_PATH_EXISTS"
+else
+    fail "upload: existing file rejected with UPLOAD_PATH_EXISTS" "rc=$ow_rc got: ${ow_out:0:200}"
+fi
+# Test: re-upload the same file as root with --overwrite; expect success.
+if $CLI upload --title "Overwrite Test" --author "Overwrite Author" \
+    --folder "$FOLDER_ID" --overwrite --files "$COLLIDE_TMP/Part1/01.mp3" >/dev/null 2>&1; then
+    pass "upload --overwrite replaces existing file"
+else
+    fail "upload --overwrite replaces existing file" "non-zero exit"
+fi
+# Test: --overwrite as uploaduser (no 'delete'); expect a permission denial naming 'delete'.
+abs_login uploaduser uploadpass
+ow_out=$($CLI upload --title "Overwrite Test" --author "Overwrite Author" \
+    --folder "$FOLDER_ID" --overwrite --files "$COLLIDE_TMP/Part1/01.mp3" 2>&1 || true)
+if echo "$ow_out" | grep -qi "permission denied.*delete"; then
+    pass "upload --overwrite: uploaduser hits 'delete' permission denial"
+else
+    fail "upload --overwrite: uploaduser hits 'delete' permission denial" "got: ${ow_out:0:200}"
+fi
+
+abs_login root root
+[ -n "$OW_ITEM" ] && $CLI items delete --id "$OW_ITEM" --hard >/dev/null 2>&1 || true
 rm -rf "$COLLIDE_TMP"
 
 # ============================================================

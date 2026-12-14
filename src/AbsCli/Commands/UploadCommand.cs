@@ -30,11 +30,15 @@ public static class UploadCommand
         {
             Description = "Path to JSON manifest mapping {src, as} pairs (or '-' for stdin). Mutually exclusive with --files and --prefix-source-dir."
         };
+        var overwriteOption = new Option<bool>("--overwrite")
+        {
+            Description = "Replace existing same-named files in the target folder (needs 'update' and 'delete' too)"
+        };
         var command = new Command("upload", "Upload audiobook files to a library")
         {
             libraryOption, folderOption, titleOption, authorOption,
             seriesOption, sequenceOption, waitOption, filesOption,
-            prefixSourceDirOption, manifestOption
+            prefixSourceDirOption, manifestOption, overwriteOption
         };
         command.AddPermissionRequired("upload");
         command.AddHelpSection("Folder ID",
@@ -47,13 +51,17 @@ public static class UploadCommand
             "Author/Series/Title                — when --author and --series are given",
             "Author/Series/{N}. - {Title}       — when --sequence N is also given (requires --series)");
         command.AddHelpSection("Filename collisions",
-            "ABS silently overwrites same-named files within one upload; the CLI",
-            "rejects duplicate basenames by default. To resolve collisions:",
+            "The CLI rejects duplicate basenames before sending (ABS would 409).",
+            "To resolve collisions:",
             "",
             "  --prefix-source-dir    prepend each file's parent directory to the",
             "                         uploaded name (multi-disc / multi-part).",
             "  --files-manifest <p>   JSON mapping source paths to upload names.",
-            "                         Schema: [{\"src\":\"path\",\"as\":\"name\"}, ...]");
+            "                         Schema: [{\"src\":\"path\",\"as\":\"name\"}, ...]",
+            "",
+            "Target folder already exists: adding files needs 'update'; an existing",
+            "file is 409 UPLOAD_PATH_EXISTS unless --overwrite; nesting inside an",
+            "existing item is 409 UPLOAD_LIBRARY_ITEM_EXISTS.");
         command.AddExamples(
             "abs-cli upload --title \"The Hobbit\" --author \"J.R.R. Tolkien\" --files hobbit.m4b",
             "abs-cli upload --title \"The Final Empire\" --author \"Brandon Sanderson\" --series \"Mistborn\" --sequence 1 --files part1.mp3 part2.mp3",
@@ -87,6 +95,7 @@ public static class UploadCommand
             var files = parseResult.GetValue(filesOption) ?? Array.Empty<string>();
             var prefixSourceDir = parseResult.GetValue(prefixSourceDirOption);
             var manifestPath = parseResult.GetValue(manifestOption);
+            var overwrite = parseResult.GetValue(overwriteOption);
             var argError = ValidateUploadArgs(series, sequence, manifestPath, files.Length, prefixSourceDir);
             if (argError != null)
             {
@@ -116,7 +125,7 @@ public static class UploadCommand
             var libraryId = CommandHelper.RequireLibrary(config);
             var service = new UploadService(client);
             var folderId = folder ?? await service.ResolveFolderIdAsync(libraryId);
-            var receipt = await service.UploadAsync(libraryId, folderId, title, author, series, sequence, uploadList);
+            var receipt = await service.UploadAsync(libraryId, folderId, title, author, series, sequence, uploadList, overwrite);
             if (wait)
             {
                 var item = await service.WaitForItemByPathAsync(libraryId, receipt.RelPath);
@@ -244,7 +253,7 @@ public static class UploadCommand
             .ToList();
         if (groups.Count == 0)
             return null;
-        var lines = new List<string> { "Duplicate filenames in upload — ABS would silently overwrite:" };
+        var lines = new List<string> { "Duplicate filenames in upload — ABS would reject them (409):" };
         foreach (var group in groups)
         {
             lines.Add($"  \"{group.Key}\" maps to {group.Count()} source files:");
