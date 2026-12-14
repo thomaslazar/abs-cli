@@ -106,14 +106,24 @@ jobs:
             echo "id=" >> "$GITHUB_OUTPUT"
           fi
       # ubuntu-26.04 runners install amd64v3 packages; their libc6-dev Scrt1.o
-      # tags the binary x86-64-v3, breaking pre-AVX2 CPUs (#111).
+      # tags the binary x86-64-v3, breaking pre-AVX2 CPUs (#111). apt picks
+      # the variant inconsistently across runners even with the apt.conf.d
+      # file removed, so install the baseline .deb of the same version directly.
       - name: Use baseline libc6-dev
         if: matrix.rid == 'linux-x64'
         run: |
-          [ -f /etc/apt/apt.conf.d/90arch-variant ] || exit 0
-          sudo rm /etc/apt/apt.conf.d/90arch-variant
+          apt-config dump | grep -i variant || true
+          grep -rl -i 'Architecture-Variants' /etc/apt 2>/dev/null || true
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --reinstall libc6-dev
+          sudo apt-get install -y -qq libc6-dev
+          VER=$(dpkg-query -W -f='${Version}' libc6-dev)
+          curl -fsSLo /tmp/libc6-dev.deb "http://archive.ubuntu.com/ubuntu/pool/main/g/glibc/libc6-dev_${VER}_amd64.deb"
+          sudo dpkg -i /tmp/libc6-dev.deb
+          for o in Scrt1.o crt1.o crti.o crtn.o; do
+            readelf -n "/usr/lib/x86_64-linux-gnu/$o" | grep -q 'x86-64-v[23]' \
+              && { echo "$o still above x86-64 baseline"; exit 1; }
+          done
+          true
       - name: Publish
         shell: bash
         env:
