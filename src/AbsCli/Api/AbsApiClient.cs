@@ -334,13 +334,12 @@ public class AbsApiClient
         _logger.Debug("token refresh succeeded");
     }
 
-    // Raised from 2.34.0 after verifying the band empirically: ABS 2.37.0
-    // restricts PATCH /api/items/:id/cover to paths among the item's
-    // libraryFiles; 2.36.1 still accepts any existing file, so the
-    // `items cover link` behavior this CLI documents does not
-    // hold below 2.37.0. Everything else passed at 2.36.1 (343/344).
-    private static readonly string MinSupportedVersion = "2.37.0";
-    private static readonly string MaxTestedVersion = "2.38.0";
+    // Raised from 2.37.0: ABS 2.39.0 makes POST /api/upload refuse existing
+    // files unless `overwrite` is sent (`upload --overwrite`); 2.38.0 still
+    // overwrites silently and ignores the field. Smoke on 2.38.0 failed only
+    // those two assertions (349/351).
+    private static readonly string MinSupportedVersion = "2.39.0";
+    private static readonly string MaxTestedVersion = "2.39.0";
 
     internal static readonly TimeSpan VersionCheckInterval = TimeSpan.FromHours(24);
 

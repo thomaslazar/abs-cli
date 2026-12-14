@@ -17,11 +17,12 @@ public class UploadService
 
     public async Task<UploadReceipt> UploadAsync(string libraryId, string folderId, string title,
         string? author, string? series, string? sequence,
-        IReadOnlyList<(string LocalPath, string UploadName)> files)
+        IReadOnlyList<(string LocalPath, string UploadName)> files, bool overwrite = false)
     {
         var uploadTitle = sequence != null ? $"{sequence}. - {title}" : title;
-        using var content = BuildUploadContent(libraryId, folderId, uploadTitle, author, series, files);
-        await _client.PostMultipartAsync(ApiEndpoints.Upload, content, "'upload' permission",
+        using var content = BuildUploadContent(libraryId, folderId, uploadTitle, author, series, files, overwrite);
+        var hint = overwrite ? "'upload', 'update' and 'delete' permission" : "'upload' permission";
+        await _client.PostMultipartAsync(ApiEndpoints.Upload, content, hint,
             timeout: Timeout.InfiniteTimeSpan);
 
         // ABS's upload endpoint returns HTTP 200 with an empty body (see
@@ -54,7 +55,7 @@ public class UploadService
     /// </remarks>
     internal static MultipartFormDataContent BuildUploadContent(string libraryId, string folderId,
         string uploadTitle, string? author, string? series,
-        IReadOnlyList<(string LocalPath, string UploadName)> files)
+        IReadOnlyList<(string LocalPath, string UploadName)> files, bool overwrite = false)
     {
         var content = new MultipartFormDataContent();
         try
@@ -66,6 +67,8 @@ public class UploadService
                 content.Add(new StringContent(author), "author");
             if (series != null)
                 content.Add(new StringContent(series), "series");
+            if (overwrite)
+                content.Add(new StringContent("true"), "overwrite");
             for (int i = 0; i < files.Count; i++)
             {
                 // No explicit Content-Type: ByteArrayContent sent none either, and the
