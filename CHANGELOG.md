@@ -3,6 +3,34 @@
 All notable changes to abs-cli are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## v1.2.5 — 2026-12-14
+
+Patch release. Adds support for Audiobookshelf 2.39.0 and raises the
+minimum to 2.39.0.
+
+### Highlights
+
+- **Supports Audiobookshelf 2.39.0 only.** The supported range is now
+  **2.39.0 — 2.39.0**. Older servers get an "older than the minimum" warning
+  at login: before 2.39, ABS silently overwrites files in an existing upload
+  folder.
+- **Uploads no longer overwrite by default.** On 2.39, uploading a file that
+  already exists in the target folder fails with
+  `409 UPLOAD_PATH_EXISTS`, adding files to an existing folder needs
+  `update`, and nesting an upload inside an existing item fails with
+  `409 UPLOAD_LIBRARY_ITEM_EXISTS`.
+- **New `upload --overwrite`** replaces existing same-named files. It needs
+  `update` and `delete` on top of `upload`.
+
+### Features
+
+- feat: add upload --overwrite and raise ABS floor to 2.39.0
+
+### Internal
+
+- chore: raise MaxTestedVersion to 2.39.0
+- ci: rerun jobs cancelled before getting a runner
+
 ## v1.2.4 — 2026-12-01
 
 Patch release.
