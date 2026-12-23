@@ -70,7 +70,6 @@ public static class SelfTestCommand
                         "id": "usr_1",
                         "username": "testuser",
                         "type": "admin",
-                        "token": "tok",
                         "isActive": true,
                         "accessToken": "access",
                         "refreshToken": "refresh"
@@ -83,7 +82,6 @@ public static class SelfTestCommand
                 Assert(resp.User.Id == "usr_1", $"user.id: expected 'usr_1', got '{resp.User.Id}'");
                 Assert(resp.User.Username == "testuser", $"username: expected 'testuser', got '{resp.User.Username}'");
                 Assert(resp.User.Type == "admin", $"type: expected 'admin', got '{resp.User.Type}'");
-                Assert(resp.User.Token == "tok", $"token: expected 'tok', got '{resp.User.Token}'");
                 Assert(resp.User.IsActive, "isActive should be true");
                 Assert(resp.User.AccessToken == "access", $"accessToken: expected 'access', got '{resp.User.AccessToken}'");
                 Assert(resp.User.RefreshToken == "refresh", $"refreshToken: expected 'refresh', got '{resp.User.RefreshToken}'");

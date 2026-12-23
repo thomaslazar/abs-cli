@@ -24,12 +24,6 @@ public class Me
     [JsonPropertyName("type")]
     public string Type { get; set; } = "";
 
-    [JsonPropertyName("token")]
-    public string? Token { get; set; }
-
-    [JsonPropertyName("isOldToken")]
-    public bool IsOldToken { get; set; }
-
     [JsonPropertyName("permissions")]
     public UserPermissions? Permissions { get; set; }
 

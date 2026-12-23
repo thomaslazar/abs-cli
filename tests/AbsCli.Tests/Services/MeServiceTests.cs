@@ -155,7 +155,6 @@ public class MeServiceTests
             Username = "testuser",
             Email = "test@example.com",
             Type = "user",
-            Token = "abc",
             IsActive = true,
             LastSeen = 1716000000000,
             CreatedAt = 1715000000000,
@@ -180,7 +179,6 @@ public class MeServiceTests
         var json = """
         {
           "id":"u_1","username":"testuser","email":null,"type":"user",
-          "token":"t","isOldToken":false,
           "permissions":{"download":true,"update":true,"delete":false,
                          "upload":true,"accessAllLibraries":true,
                          "accessAllTags":true,"accessExplicitContent":true},

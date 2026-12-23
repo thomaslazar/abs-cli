@@ -7,8 +7,9 @@ ABS supports access + refresh token pairs. Both are fully implemented:
 - **Access token** — 1 hour expiry (configurable via `ACCESS_TOKEN_EXPIRY` env var on ABS server)
 - **Refresh token** — 30 days expiry (configurable via `REFRESH_TOKEN_EXPIRY` env var on ABS server)
 
-The old non-expiring `user.token` still works but is deprecated in the ABS source
-(`@deprecated` annotation, `isOldToken` tracking flag). API keys are also being deprecated.
+The old non-expiring `user.token` was removed in ABS 3.0.0: tokens without `type: "access"`
+and `exp` are rejected, and `token`/`isOldToken` are gone from user responses. ABS now
+points integrations at API keys; abs-cli keeps using the access/refresh pair.
 
 ## HTTP Headers
 
