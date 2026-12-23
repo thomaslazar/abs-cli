@@ -3,6 +3,29 @@
 All notable changes to abs-cli are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## v1.3.0 — 2026-12-23
+
+Minor release. Adds support for Audiobookshelf 3.0.1, the first ABS major
+release.
+
+### Highlights
+
+- **Supports Audiobookshelf 3.0.** The supported range is now
+  **2.39.0 — 3.0.1**. Nothing changes for 2.39 users.
+- **No re-login needed.** ABS 3.0 removes the old non-expiring user token.
+  abs-cli has always used access/refresh tokens, so it keeps working
+  as-is.
+- **`me` drops `token` and `isOldToken`.** ABS 3.0 no longer sends them.
+  abs-cli now leaves them out on every server, including 2.39.
+
+### Fixes
+
+- fix: drop legacy token fields removed in abs 3.0
+
+### Internal
+
+- chore: raise MaxTestedVersion to 3.0.1
+
 ## v1.2.5 — 2026-12-14
 
 Patch release. Adds support for Audiobookshelf 2.39.0 and raises the
