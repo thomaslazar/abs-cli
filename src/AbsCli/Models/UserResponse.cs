@@ -14,9 +14,6 @@ public class UserResponse
     [JsonPropertyName("type")]
     public string Type { get; set; } = "";
 
-    [JsonPropertyName("token")]
-    public string? Token { get; set; }
-
     [JsonPropertyName("isActive")]
     public bool IsActive { get; set; }
 
