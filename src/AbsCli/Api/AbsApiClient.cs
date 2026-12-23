@@ -339,7 +339,7 @@ public class AbsApiClient
     // overwrites silently and ignores the field. Smoke on 2.38.0 failed only
     // those two assertions (349/351).
     private static readonly string MinSupportedVersion = "2.39.0";
-    private static readonly string MaxTestedVersion = "2.39.0";
+    private static readonly string MaxTestedVersion = "3.0.1";
 
     internal static readonly TimeSpan VersionCheckInterval = TimeSpan.FromHours(24);
 

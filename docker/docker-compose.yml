@@ -1,6 +1,6 @@
 services:
   audiobookshelf:
-    image: advplyr/audiobookshelf:2.39.0
+    image: advplyr/audiobookshelf:3.0.1
     ports:
       - "13378:80"
     volumes:
